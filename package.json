@@ -1,0 +1,20 @@
+{
+  "name": "mems-gyroscope-simulator",
+  "version": "1.0.0",
+  "description": "MEMS陀螺仪振动模拟全栈应用",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "nodemon server/server.js",
+    "test": "node tests/gyroscope.test.js && node tests/api.test.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.6",
+    "cors": "^2.8.5",
+    "body-parser": "^1.20.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

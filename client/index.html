@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MEMS陀螺仪振动模拟 - 微机械动力学框架</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+      color: #e0e0e0;
+      min-height: 100vh;
+      padding: 15px;
+    }
+    .container {
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 15px;
+      color: #00d4ff;
+      text-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+      font-size: 24px;
+    }
+    .main-content {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+    .canvas-panel {
+      flex: 1;
+      min-width: 550px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .canvas-container {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    canvas {
+      width: 100%;
+      height: 400px;
+      display: block;
+      border-radius: 8px;
+      background: #0a0a1a;
+    }
+    .spectrum-container {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    #spectrumCanvas {
+      width: 100%;
+      height: 180px;
+    }
+    .modal-container {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 107, 255, 0.2);
+    }
+    #modalCanvas {
+      width: 100%;
+      height: 200px;
+    }
+    .controls {
+      width: 420px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 10px;
+      padding: 15px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .control-group {
+      margin-bottom: 12px;
+    }
+    .control-group label {
+      display: block;
+      margin-bottom: 6px;
+      color: #00d4ff;
+      font-weight: 500;
+      font-size: 13px;
+    }
+    .control-group input[type="range"] {
+      width: 100%;
+      height: 5px;
+      border-radius: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .control-group input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #00d4ff;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(0, 212, 255, 0.5);
+    }
+    .control-group .value-display {
+      display: inline-block;
+      margin-left: 8px;
+      color: #ffcc00;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .section-title {
+      color: #ff6b6b;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 15px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid rgba(255, 107, 107, 0.3);
+    }
+    .section-title.secondary {
+      color: #00ff88;
+    }
+    .section-title.tertiary {
+      color: #ff9900;
+    }
+    .btn-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 15px;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff 0%, #0099cc 100%);
+      color: #0a0a1a;
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4);
+    }
+    .btn-secondary {
+      background: linear-gradient(135deg, #ffcc00 0%, #ff9900 100%);
+      color: #0a0a1a;
+    }
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(255, 204, 0, 0.4);
+    }
+    .status-panel {
+      margin-top: 15px;
+      padding: 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 8px;
+      border-left: 4px solid #00d4ff;
+    }
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+    .status-item .label {
+      color: #888;
+    }
+    .status-item .value {
+      color: #00ff88;
+      font-weight: 600;
+      font-family: monospace;
+    }
+    .status-item .value.q {
+      color: #ff6b6b;
+    }
+    .status-item .value.error {
+      color: #ff9900;
+    }
+    .status-item .value.ted {
+      color: #ff6bff;
+    }
+    .status-item .value.es {
+      color: #00ccff;
+    }
+    .history-panel {
+      margin-top: 15px;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    .history-item {
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+    .tabs {
+      display: flex;
+      margin-bottom: 12px;
+      gap: 4px;
+    }
+    .tab {
+      flex: 1;
+      padding: 6px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.3s;
+    }
+    .tab.active {
+      background: #00d4ff;
+      color: #0a0a1a;
+      font-weight: 600;
+    }
+    .tab-content {
+      display: none;
+    }
+    .tab-content.active {
+      display: block;
+    }
+    .info-badge {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 10px;
+      margin-left: 5px;
+    }
+    .badge-ok { background: rgba(0, 255, 136, 0.2); color: #00ff88; }
+    .badge-warn { background: rgba(255, 153, 0, 0.2); color: #ff9900; }
+    .force-indicator {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+    .force-spring { background: #00d4ff; }
+    .force-damping { background: #ff6b6b; }
+    .force-coriolis { background: #ffcc00; }
+    .force-electrostatic { background: #00ff88; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔬 MEMS陀螺仪振动模拟 - 统一微机械动力学框架</h1>
+    <div class="main-content">
+      <div class="canvas-panel">
+        <div class="canvas-container">
+          <canvas id="gyroCanvas"></canvas>
+        </div>
+        <div class="spectrum-container">
+          <h3 style="color: #00d4ff; margin-bottom: 10px; font-size: 16px;">📊 频谱分析仪 (FFT Real-time)</h3>
+          <canvas id="spectrumCanvas"></canvas>
+        </div>
+        <div class="modal-container">
+          <h3 style="color: #ff6bff; margin-bottom: 10px; font-size: 16px;">📈 振动模态分析</h3>
+          <canvas id="modalCanvas"></canvas>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="section-title">驱动参数</div>
+        <div class="control-group">
+          <label>驱动频率 (Hz) <span class="value-display" id="driveFreqVal">1000</span></label>
+          <input type="range" id="driveFreq" min="100" max="5000" value="1000" step="10">
+        </div>
+        <div class="control-group">
+          <label>角速度 Ω (rad/s) <span class="value-display" id="angularVelVal">10</span></label>
+          <input type="range" id="angularVel" min="0" max="100" value="10" step="0.1">
+        </div>
+        
+        <div class="section-title">结构力学参数</div>
+        <div class="control-group">
+          <label>机械阻尼 c <span class="value-display" id="dampingVal">0.001</span></label>
+          <input type="range" id="damping" min="0.0001" max="0.01" value="0.001" step="0.0001">
+        </div>
+        <div class="control-group">
+          <label>机械刚度 k (N/m) <span class="value-display" id="stiffnessVal">100</span></label>
+          <input type="range" id="stiffness" min="10" max="500" value="100" step="1">
+        </div>
+        <div class="control-group">
+          <label>质量 m (kg) <span class="value-display" id="massVal">0.000001</span></label>
+          <input type="range" id="mass" min="1e-7" max="1e-5" value="1e-6" step="1e-7">
+        </div>
+        
+        <div class="section-title secondary">热弹性阻尼 (TED)</div>
+        <div class="control-group">
+          <label>温度 T (K) <span class="value-display" id="tempVal">300</span></label>
+          <input type="range" id="temperature" min="200" max="400" value="300" step="1">
+        </div>
+        <div class="control-group">
+          <label>梁宽 w (μm) <span class="value-display" id="beamWidthVal">10</span></label>
+          <input type="range" id="beamWidth" min="1" max="50" value="10" step="1">
+        </div>
+        
+        <div class="section-title tertiary">静电刚度效应</div>
+        <div class="control-group">
+          <label>DC偏压 Vdc (V) <span class="value-display" id="dcBiasVal">0</span></label>
+          <input type="range" id="dcBias" min="0" max="10" value="0" step="0.1">
+        </div>
+        <div class="control-group">
+          <label>梳齿对数 <span class="value-display" id="numFingersVal">100</span></label>
+          <input type="range" id="numFingers" min="10" max="500" value="100" step="10">
+        </div>
+        
+        <div class="section-title">正交误差补偿</div>
+        <div class="control-group">
+          <label>刚度耦合比 <span class="value-display" id="couplingVal">0.01</span></label>
+          <input type="range" id="couplingRatio" min="0" max="0.1" value="0.01" step="0.001">
+        </div>
+        <div class="control-group">
+          <label>补偿增益 <span class="value-display" id="compensationVal">0</span></label>
+          <input type="range" id="compensationGain" min="0" max="1" value="0" step="0.01">
+        </div>
+        
+        <div class="btn-group">
+          <button class="btn-primary" id="saveParams">保存参数</button>
+          <button class="btn-secondary" id="saveSnapshot">保存快照</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn-primary" id="runPerformanceTest" style="background: linear-gradient(135deg, #00ff88 0%, #00cc66 100%);">📊 性能测试</button>
+          <button class="btn-secondary" id="runCalibration" style="background: linear-gradient(135deg, #ff6bff 0%, #cc00cc 100%);">🔧 自动校准</button>
+        </div>
+        <div id="testResultPanel" class="status-panel" style="display: none; border-left-color: #00ff88;">
+          <div id="testResultContent"></div>
+        </div>
+        
+        <div class="status-panel">
+          <div class="status-item">
+            <span class="label"><span class="force-indicator force-spring"></span>驱动振幅:</span>
+            <span class="value" id="driveDisp">0.0000</span>
+          </div>
+          <div class="status-item">
+            <span class="label"><span class="force-indicator force-damping"></span>检测振幅:</span>
+            <span class="value" id="senseDisp">0.0000</span>
+          </div>
+          <div class="status-item">
+            <span class="label"><span class="force-indicator force-coriolis"></span>灵敏度:</span>
+            <span class="value" id="sensitivity">0.0000</span>
+          </div>
+          <div class="status-item">
+            <span class="label">品质因数 Q:</span>
+            <span class="value q" id="qualityFactor">0</span>
+          </div>
+          <div class="status-item">
+            <span class="label">正交误差:</span>
+            <span class="value error" id="quadratureError">0.0000</span>
+          </div>
+          <div class="status-item">
+            <span class="label">谐振频率:</span>
+            <span class="value" id="resonantFreq">0.00</span>
+          </div>
+          <div class="status-item">
+            <span class="label">TED阻尼系数:</span>
+            <span class="value ted" id="tedDamping">0.0000</span>
+          </div>
+          <div class="status-item">
+            <span class="label">静电刚度修正:</span>
+            <span class="value es" id="esStiffness">0.00</span>
+          </div>
+          <div class="status-item">
+            <span class="label">驱动峰值频率:</span>
+            <span class="value" id="drivePeakFreq">0.00</span>
+          </div>
+          <div class="status-item">
+            <span class="label">检测峰值频率:</span>
+            <span class="value" id="sensePeakFreq">0.00</span>
+          </div>
+        </div>
+        
+        <div class="tabs">
+          <div class="tab active" data-tab="params">参数历史</div>
+          <div class="tab" data-tab="snapshots">快照历史</div>
+        </div>
+        <div class="tab-content active" id="paramsTab">
+          <div class="history-panel" id="paramsHistory"></div>
+        </div>
+        <div class="tab-content" id="snapshotsTab">
+          <div class="history-panel" id="snapshotsHistory"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="simulator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
